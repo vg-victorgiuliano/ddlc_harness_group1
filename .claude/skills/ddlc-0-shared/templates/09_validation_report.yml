@@ -1,0 +1,22 @@
+# Validation report: one result per criterion in 03_acceptance_criteria.yml, same ids.
+# Overwritten each validation round.
+# result: passed | failed | pending_post_merge | not_checked (reason required)
+# overall_status: passed | passed_with_pending | incomplete | failed (see CONTRACT.md).
+# Any not_checked result caps overall_status at incomplete and goes into known_gaps.
+
+task: <workstream>__<task_id>
+validated_on: <YYYY-MM-DD>
+git_sha: <sha>
+fix_round: <n>
+overall_status: <...>
+summary: >
+  <two or three sentences a stakeholder can read>
+results:
+  - id: AC-01
+    result: passed
+    evidence: <query / test selection / Sigma element checked, verbatim>
+    observed: <counts or summarized values seen>
+    expected: <from the criterion>
+    notes: <...>
+known_gaps:
+  - <missing asset or accepted-as-is failure, with its id>

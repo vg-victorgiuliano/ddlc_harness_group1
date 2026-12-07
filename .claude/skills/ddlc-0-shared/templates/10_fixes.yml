@@ -1,0 +1,12 @@
+# Fixes for /ddlc-4-develop: one per failed blocking criterion (or per root cause, when several
+# criteria fail for one reason). Written only when overall_status is failed; overwritten each round.
+
+task: <workstream>__<task_id>
+fix_round: <n>
+fixes:
+  - id: F-01
+    criteria: [AC-01]
+    symptom: <what the check observed versus expected>
+    suspected_cause: <diagnosis, with the evidence that points to it>
+    suggested_change: <file and change; the developer may choose another>
+    recheck: <the exact check validate will rerun>

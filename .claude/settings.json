@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(uv run --env-file .env dbt * --target dev*)",
+      "Bash(uv run --env-file .env dbt * --target=prod*)",
+      "Bash(uv run --env-file .env dbt * -t prod*)",
+      "Bash(uv run --env-file .env sqlfluff lint *)",
+      "Bash(uv run --env-file .env sqlfluff fix *)",
+      "Bash(git status)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git branch*)",
+      "Bash(ls*)"
+    ],
+    "ask": [
+      "Bash(snow dcm deploy*)"
+    ],
+    "deny": [
+      "Bash(uv run --env-file .env dbt * --target prod*)",
+      "Bash(uv run --env-file .env dbt * --target=prod*)",
+      "Bash(uv run --env-file .env dbt * -t prod*)",
+      "Bash(uv run --env-file .env dbt * --target ci*)",
+      "Bash(uv run --env-file .env dbt * --target=ci*)",
+      "Bash(uv run --env-file .env dbt * -t ci*)",
+      "mcp__clickup__clickup_create*",
+      "mcp__clickup__clickup_update*",
+      "mcp__clickup__clickup_delete*"
+    ]
+  }
+}

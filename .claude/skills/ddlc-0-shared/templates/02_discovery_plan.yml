@@ -1,0 +1,19 @@
+# Discovery plan: what /ddlc-2-discover must find out, and how.
+# method is one of:
+#   repo_lookup        repo_lookup.py (find, model, lineage, sources, columns, column-lineage)
+#   snowflake_profile  aggregate profile of a relation via sf_query.py (counts, nulls, ranges, grain)
+#   snowflake_query    any other read-only query via sf_query.py
+#   sigma_inspect      Sigma connector: workbooks, elements, filters, data sources
+#   manual             only the developer can answer; allowed only when no tool can
+# status is set by /ddlc-2-discover: pending -> answered | partial | skipped
+
+task: <workstream>__<task_id>
+items:
+  - id: D-01
+    question: <one question, answerable with a fact>
+    why: <which scope item, acceptance criterion or open question it serves (AC-xx, Q-xx)>
+    method: repo_lookup
+    target: <model / source / relation / Sigma workbook the method runs against>
+    detail: <command arguments, or the SQL, or what to inspect>
+    limits: '<for Snowflake items: warehouse, sample or date filter, row cap; "none" otherwise>'
+    status: pending

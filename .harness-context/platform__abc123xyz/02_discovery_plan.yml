@@ -1,0 +1,86 @@
+# Discovery plan: what /ddlc-2-discover must find out, and how.
+# method is one of:
+#   repo_lookup        repo_lookup.py (find, model, lineage, sources, columns, column-lineage)
+#   snowflake_profile  aggregate profile of a relation via sf_query.py (counts, nulls, ranges, grain)
+#   snowflake_query    any other read-only query via sf_query.py
+#   sigma_inspect      Sigma connector: workbooks, elements, filters, data sources
+#   manual             only the developer can answer; allowed only when no tool can
+# status is set by /ddlc-2-discover: pending -> answered | partial | skipped
+
+task: platform__abc123xyz
+items:
+  - id: D-01
+    question: Which models have no description, undocumented columns or no tests, project-wide?
+    why: AC-01
+    method: repo_lookup
+    target: target/manifest.json (all models)
+    detail: >
+      Read the manifest; per model record path, description present, columns documented
+      versus columns in the YAML, and tests attached. Write counts per folder and the list of
+      model names (no data).
+    limits: none
+    status: answered
+  - id: D-02
+    question: What does each modeled_layer model look like (columns, grain, primary key, existing YAML)?
+    why: AC-02, AC-03, AC-04, Q-03
+    method: repo_lookup
+    target: models/modeled_layer (60 models)
+    detail: >
+      repo_lookup.py model and columns for each; note the existing YAML, the key candidate
+      columns and the select column order.
+    limits: none
+    status: answered
+  - id: D-03
+    question: Is the key of each modeled_layer model unique and not null in prod?
+    why: AC-04, Q-03
+    method: snowflake_profile
+    target: prod relations of the modeled_layer models
+    detail: >
+      Per model run one aggregate: count(*), count(distinct key), count of null key. Use --env
+      prod. Models with an undetermined key are listed for the developer.
+    limits: 'aggregates only, prod, 60 models, one query each'
+    status: answered
+  - id: D-04
+    question: What is the baseline list of dbt parse warnings and deprecations?
+    why: AC-06
+    method: repo_lookup
+    target: uv run --env-file .env dbt parse --target dev
+    detail: >
+      Run parse, capture the warnings (type and count), store the list as the baseline in 05.
+    limits: none
+    status: answered
+  - id: D-05
+    question: Which models are the slowest, and from which source can run time be read?
+    why: AC-07, Q-04
+    method: repo_lookup
+    target: target/run_results.json, logs/dbt.log
+    detail: >
+      Read execution times from the available run results; if none cover a full run, mark the
+      item partial and record where dbt Cloud timings would come from.
+    limits: none
+    status: partial
+  - id: D-06
+    question: Do prod and dev relations exist for the 60 modeled_layer models, for AC-05?
+    why: AC-05
+    method: snowflake_query
+    target: information_schema of the prod and dev databases
+    detail: >
+      Select table names and column counts for the modeled_layer relations in prod and in dev
+      (dev may be empty; record which relations are missing).
+    limits: 'information_schema only, no row data'
+    status: partial
+  - id: D-07
+    question: >
+      How does <STAKEHOLDER_4>'s CSV inventory (six files in the task folder) differ from the
+      manifest: models missing on either side, and flags that disagree?
+    why: Q-02, Q-05 (manifest is current, CSVs outdated), AC-01
+    method: repo_lookup
+    target: .harness-context/platform__abc123xyz/[ExampleCo] dbt Models Overview - *.csv
+    detail: >
+      Compare the CSVs (columns: Layer, Folder, Model Name, Has Description, Tests Configured,
+      Columns Have Descriptions, YAML Doc Type, YAML File, SQL File, Status, Developer,
+      Priority Level) with D-01 by model name. Report counts of models only in the CSV, only
+      in the manifest, and disagreeing flags, per layer. Known so far: Modeled has 44 rows
+      against 60 in the manifest.
+    limits: none
+    status: answered

@@ -1,0 +1,169 @@
+# Discovery findings: one entry per discovery item in 02_discovery_plan.yml, same ids.
+# status: answered | partial | skipped (reason required)
+# Findings hold structure, counts, ranges and summarized values only; describe data in
+# words instead of quoting rows.
+
+task: platform__abc123xyz
+discovered_on: 2026-11-25
+tools:
+  snowflake: ok
+  sigma: unavailable
+findings:
+  - id: D-01
+    status: answered
+    method_used: repo_lookup
+    evidence: >
+      Python over target/manifest.json (models, patch_path, descriptions, columns, tests
+      joined by depends_on), after dbt parse --target dev --no-partial-parse.
+    finding: >
+      About 1000 models (a few analyses included). Description present on about 650, documented
+      columns on about 800, at least one test on about 620. Per folder, the weakest:
+      staging/source_l has dozens of models with none of the three; modeled_layer 60 (14
+      described, 14 with columns, 15 tested); staging/source_j dozens (almost none described);
+      staging/source_d, staging/source_k, staging/source_g, staging/source_e and
+      staging/source_m each have dozens of models with few described; staging/raw_source_n and
+      staging/test have a handful of models with none. Best covered: source_c, reporting and
+      intermediate. The per-model table (name, path, yml, description, columns, column
+      descriptions, tests, unique, not_null, materialization) was saved in the scratchpad as
+      inventory.csv and is the base for the AC-01 inventory built in develop.
+    implications: >
+      AC-01 inventory can be generated from the manifest by script; the backlog is the 940
+      models outside modeled_layer, ordered by the gaps above.
+    answers: []
+  - id: D-02
+    status: answered
+    method_used: repo_lookup
+    evidence: >
+      Manifest query for path modeled_layer/*; repo_lookup.py model model_01; SQL read of
+      models/modeled_layer/domain_e/model_01.sql; information_schema column counts in D-06.
+    finding: >
+      60 models (51 table, 9 incremental), 13 domain folders. Only 12 have every column
+      described; 46 have no columns in YAML. Models are mostly select-from-intermediate
+      (select *), so their columns come from the intermediate model and the warehouse, not
+      the SQL; widths range from a few columns to over a hundred (model_02, model_03 and
+      model_04 are the widest). YAML layout: 17 models already have their own file (5 in
+      domain_a, 9 in domain_e, model_05, model_06, model_07); 43 sit in 13 consolidated
+      _core_<folder>__models.yml files (11 files hold 2-8 models, the domain_c and domain_d
+      files hold 1 each but keep the consolidated name). So the split (Q-06) touches 43
+      models. Key naming convention: the first column is <Model>Key, plus
+      SystemUnique<Model>SourceId; exceptions are listed in D-03.
+    implications: >
+      Plan needs a column list per model (from information_schema or compiled SQL) to write
+      the 60 YAMLs; width suggests generating YAML skeletons by script and writing
+      descriptions by hand.
+    answers: [Q-06]
+  - id: D-03
+    status: answered
+    method_used: snowflake_profile
+    evidence: >
+      sf_query.py --env prod: one union query of count(*), count(distinct key), null count on
+      the first column of each found model (56), plus follow-up queries on alternative keys
+      and on the four relations in other schemas. Aggregates only.
+    finding: >
+      Of the 60 models, 4 live in other prod schemas (<PROD_DB>.<SCHEMA_H> for the three
+      model_15 to model_17 models, <PROD_DB>.<SCHEMA_X> for model_14), so all 60 relations
+      were profiled. 56 have a unique, never-null key: 52 on the first column, column_11,
+      column_12 and column_13 (the 3 domain_h models), and model_14 on column_10 (thousands of
+      rows). For three models the first column is not the key and the real key was profiled
+      instead: column_4 (model_11, millions of rows, unique), column_5 (model_12, dozens of
+      rows, unique) and column_6 (model_13, hundreds of thousands of rows, unique). No unique
+      key was found for model_08 column_1 (about 30 thousand rows, noticeably fewer
+      distinct), model_09 column_2 (millions of rows, 1 duplicate) and model_10 column_3
+      (dozens of rows, about half distinct; its first column is a lineage column, not a key).
+      model_05 is empty in prod (0 rows). Existing tests: 11 of 60 models have unique and
+      not_null today.
+    implications: >
+      Key tests can be added on 56 models as profiled. Four models need a key decision
+      (MA-01, non-blocking). model_14's key is column_10, not a *Key column. Answers Q-03 for
+      the 56; the other four stay open.
+    answers: [Q-03]
+  - id: D-04
+    status: answered
+    method_used: repo_lookup
+    evidence: uv run --env-file .env dbt parse --target dev --no-partial-parse
+    finding: >
+      dbt 1.11.11, snowflake adapter 1.11.3. Parse succeeds with 8 warnings and no
+      deprecation warnings: a patch for macro macro_01 not found; patches for
+      models base_source_m_model_21 (staging/source_m/base/_source_m__base_models.yml)
+      and int_model_22 (intermediate/domain_e/_domain_e__models.yml) match no
+      model; and 4 tests (unique and not_null on those two models) depend on missing nodes.
+      None touches modeled_layer.
+    implications: >
+      AC-06 baseline = these 8 warnings. They are outside the first batch and go to the
+      backlog (orphaned YAML entries).
+    answers: []
+  - id: D-05
+    status: partial
+    method_used: snowflake_query
+    evidence: >
+      target/run_results.json (a few results, a 2026-11-17 selective run, not usable);
+      snowflake.account_usage.query_history, last 7 days, CREATE_TABLE_AS_SELECT into
+      <PROD_DB>, warehouse <WAREHOUSE>, grouped by relation.
+    finding: >
+      Average build time per full-table model; the top 10 are all intermediate models
+      (int_model_23, int_model_04, int_model_24, int_model_02, int_model_03 and so on) and
+      take from a couple of minutes to several minutes each. The slowest modeled_layer table
+      is model_09 (about a minute or two on average). All CTAS in <PROD_DB> average tens of
+      seconds over about 100 runs; MERGE (a few runs, around a minute) and INSERT (a few
+      runs, longer) exist but cannot be tied to a model by name here. Only the <PROD_DB>
+      database was read; <REP_DB> and <STG_DB> were not.
+    implications: >
+      Time analysis (AC-07) focuses on intermediate models, not the modeled_layer batch.
+      Incremental models and <REP_DB>/<STG_DB> are not covered: MA-02, non-blocking.
+    answers: [Q-04]
+  - id: D-06
+    status: partial
+    method_used: snowflake_query
+    evidence: >
+      sf_query.py --env prod on <PROD_DB>.information_schema.columns for the (schema, table)
+      pairs of the 60 models (schema = folder name), then snowflake.account_usage.tables
+      for the four not found.
+    finding: >
+      56 of 60 found under the folder-name schema in prod. model_14 is in
+      <PROD_DB>.<SCHEMA_X> and the three domain_h models are in <PROD_DB>.<SCHEMA_H> (schema
+      name differs from the folder). Dev relations were not checked per model: dev databases
+      hold many developer and PR schemas (e.g. <DEV_SCHEMA>, DBT_CLOUD_PR_*), and the
+      developer's schema is <DEV_SCHEMA>.
+    implications: >
+      AC-05 compares dev against prod by relation; the prod schema per model must come from
+      the model config, not the folder name, for those four.
+      Developer answer (Q-07), checked in the repo: the schema is set by dbt_project.yml
+      (+database <PROD_DB> and +schema per modeled_layer folder; domain_h is <SCHEMA_H>,
+      domain_c has none) and macros/generate_schema_name.sql, which uses the custom schema
+      only outside the dev and ci targets. So prod is <PROD_DB>.<folder schema>.<model>
+      (<PROD_DB>.<SCHEMA_X> for model_14) and dev is <DEV_DB>.<DEV_SCHEMA>.<model> for every
+      model. The plan can build the AC-05 comparison from the manifest's configured schema
+      in prod.
+    answers: [Q-07]
+  - id: D-07
+    status: answered
+    method_used: repo_lookup
+    evidence: Python comparison of the six CSV files with the manifest by lower-case model name.
+    finding: >
+      CSVs list about 1300 distinct model names against about 1000 in the manifest. Base
+      about 400 (nearly all in manifest), Intermediate about 50, Modeled 44 (all present),
+      Reporting about 70, Staging about 220. Bronze lists about 500 names of which only a
+      handful are models (the rest are not dbt models). 16 modeled_layer models are in the
+      manifest but not in the CSV, and about 250 manifest models in total are absent from
+      the CSVs. The CSVs show Modeled with 3 described, manifest shows 14.
+    implications: >
+      Confirms Q-05: the manifest is the inventory source. CSV Status, Developer and
+      Priority columns are almost all empty, so there is no work-in-progress to preserve.
+    answers: [Q-02, Q-05]
+
+# Facts found that the plan did not ask for but the plan phase needs.
+additional_findings:
+  - finding: >
+      Existing relationships tests on model_01 point to other models (for example
+      relationships_column_1__ref_model_01_): splitting the YAML must keep
+      tests attached to other models' YAML and not drop them.
+    evidence: repo_lookup.py model model_01 (tests list)
+  - finding: >
+      Prod schemas are not always the folder name (<SCHEMA_H>, <SCHEMA_X> for model_14), so
+      path-based relation guessing is unreliable.
+    evidence: snowflake.account_usage.tables for the model_14 and domain_h names
+  - finding: >
+      Prod <PROD_DB> contains tables with no matching model in the manifest-derived names I
+      checked (for example <TABLE_1>, <TABLE_2>, <TABLE_3>): possible
+      orphans, not investigated.
+    evidence: <PROD_DB>.information_schema.columns listing for the <SCHEMA_E> and <SCHEMA_J> schemas

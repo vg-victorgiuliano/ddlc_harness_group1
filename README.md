@@ -1,155 +1,67 @@
-# Module 1: Build the lifecycle skills
+# DDLC Harness — EIS Project (course copy)
 
-This repository is the working space for the Module 1 group assignment. The group will design a
-simple agentic lifecycle for one real process in its assigned Portwell track and create one Claude
-Code skill for each lifecycle stage.
+> **This repository is a copy of a harness, not a working project.**
+> It exists only as the hands-on activity for the **Advanced SDLC & Harness
+> Engineering** course (certificate track).
 
-The assigned track repository is a context source. Do not copy the application, data project,
-knowledge base, or product workspace into this repository, and do not change the track repository
-as part of this assignment.
+## What this is
 
-## Outcome for the week
+The harness was built by me to speed up development inside the **EIS project**
+at **Indicium**, a dbt + Snowflake data project. The original lives inside the
+EIS dbt repository. Here, only the harness files were copied out so they can be
+reviewed as the course deliverable.
 
-By the next class, the repository should contain:
+There is no dbt code, no models and no client data in this repo.
 
-1. A completed lifecycle worksheet in `lifecycle.md`.
-2. One completed skill for each stage in `skills/`.
-3. One Portwell work item traced through the whole lifecycle.
-4. At least one point where a skill stops, refuses to continue, or requests a human decision.
-5. One group pull request containing the design, trace, limitations, and participant contributions.
+## What the harness does
 
-The skills do not need integrations, hooks, a state engine, or production automation. They are
-prompt-level procedures for Module 1. Later modules will add tools, permissions, guards, and
-verification.
+It is a six-phase **DDLC** (Data Development Life Cycle) driven by Claude Code
+skills. Each phase reads and writes numbered artifacts in
+`.harness-context/<workstream>__<task_id>/`, so every phase can run in a fresh
+conversation with no hidden state.
 
-## Repository contents
+| Command | Phase |
+|---|---|
+| `/ddlc-1-scope` | Scope, discovery plan, acceptance criteria, open questions |
+| `/ddlc-2-discover` | Runs discovery; writes findings and missing assets |
+| `/ddlc-3-plan` | Writes the development plan |
+| `/ddlc-4-develop` | Builds in dev, or applies fixes from `10_fixes.yml` |
+| `/ddlc-5-validate` | Checks every acceptance criterion; writes fixes on failure |
+| `/ddlc-6-document` | Writes the stakeholder documentation |
 
-```text
-README.md                 Assignment instructions
-track.yaml                Group, track, process, and context location
-lifecycle.md              Current-process and proposed-lifecycle worksheet
-skills/
-  intake/SKILL.md         Accept and bound the work item
-  context/SKILL.md        Assemble the required context
-  route/SKILL.md          Choose the path and level of autonomy
-  act/SKILL.md            Perform the stage's domain work
-  verify/SKILL.md         Check the result and produce evidence
-  approve/SKILL.md        Prepare or record an approval decision
-  handoff/SKILL.md        Transfer or publish the result
-  observe/SKILL.md        Inspect the outcome after handoff
-  recover/SKILL.md        Handle blocked, failed, or ambiguous work
-traces/
-  worked-case.md          End-to-end record of one fixture item
-```
+Safety rails: dbt may only build against `dev`, and ClickUp is read-only for
+Claude (enforced in `.claude/settings.json`).
 
-## 1. Choose the track process
+## Repository map
 
-Complete `track.yaml`. Use the process assigned to the track:
+| Path | Purpose |
+|---|---|
+| `CLAUDE.md` | Project instructions: code style, macros, git workflow, Claude setup |
+| `GLOSSARY.md` | Harness vocabulary |
+| `.claude/skills/ddlc-1…6-*/` | One `SKILL.md` per phase |
+| `.claude/skills/ddlc-0-shared/` | Shared `CONTRACT.md`, templates and scripts |
+| `.claude/settings.json` | Pre-authorized, always-ask and denied commands |
+| `.mcp.json` | MCP servers (ClickUp) |
+| `.harness-context/` | Example phase artifacts from a real workstream, modified for privacy (see below) |
 
-| Track | Primary process |
-| :- | :- |
-| SDLC | A customer-reported bug reaches the code and then reaches customers |
-| DDLC | The month's figures are produced |
-| KDLC | A service-review pack is made and then used |
-| PDLC | A product decision is made |
+Start with `.claude/skills/ddlc-0-shared/CONTRACT.md`.
 
-Choose one real work item from the assigned repository's tracker, interviews, incident records,
-or fixture data.
+## Privacy note
 
-## 2. Trace what happens today
+The harness context in `.harness-context/` was modified for privacy reasons.
+Client, system, database and model names, task and project ids, developer
+identifiers, row counts and run times were replaced with placeholders or
+rounded values. The structure and flow of the artifacts are unchanged, but the
+content is illustrative and does not reflect the real client environment.
 
-Read the track repository before designing the lifecycle:
+## Running it
 
-1. `docs/how-we-work-today.md`, or the equivalent document.
-2. The relevant interview.
-3. The tracker or operational record in `data/`.
-4. Related incidents, policies, identifiers, and dependency notes.
+This copy is not meant to run end to end. The skills expect the EIS dbt
+project, a Snowflake CLI connection (`eis_dcm`) and ClickUp access, none of
+which are included here.
 
-Complete the current-process table in `lifecycle.md`. Record unknown and contradictory facts as
-such. Do not invent a missing fact to complete the map.
+## Context
 
-## 3. Design the lifecycle
-
-Use the common stages as a starting point:
-
-```text
-Intake -> Context -> Route -> Act -> Verify -> Approve -> Handoff -> Observe
-                                  |                         |
-                                  +------ Recover <---------+
-```
-
-The group may rename stages for the track, but the lifecycle must still make these concerns
-visible. Add waiting, failure, escalation, and terminal states to the worksheet where the process
-requires them.
-
-For every stage, decide:
-
-- What must be true before it begins.
-- Which context may be read.
-- What work is performed.
-- What evidence is produced.
-- What allows the item to advance.
-- When the skill must stop or escalate.
-- Which decisions require a human.
-
-## 4. Write the skills
-
-Complete every `SKILL.md` in `skills/`. Each skill should be short enough for another participant
-to inspect and should contain:
-
-- A clear purpose.
-- Entry conditions.
-- Required and prohibited context.
-- An ordered procedure.
-- Evidence produced.
-- The proposed next state.
-- Stop and escalation conditions.
-- Any human judgment boundary.
-
-A skill may produce evidence and recommend a transition. It must not claim that a human approval
-occurred when it did not.
-
-## 5. Run one worked case
-
-Use `traces/worked-case.md` to record one item moving through the skills. The trace may be run
-manually in Claude Code. Preserve:
-
-- The item and intended outcome.
-- Each skill invoked.
-- Context read.
-- Evidence produced.
-- Decisions and interventions.
-- One refusal, failure, ambiguity, or recovery.
-- Final state and unresolved limitations.
-
-Do not repair the Portwell fixture to make the trace succeed. The problems in the fixture are the
-material for the exercise.
-
-## Suggested group workflow
-
-During class:
-
-1. Select the work item and trace the existing process.
-2. Agree on the proposed states and the evidence needed to advance.
-3. Divide the skills among participants.
-4. Open a draft group pull request.
-
-During the week:
-
-1. Complete the assigned skills in smaller branches or commits.
-2. Review the skills against the complete lifecycle, not only their individual stage.
-3. Run the worked case as a group.
-4. Reconcile terminology and transitions before submitting the pull request.
-
-## Definition of done
-
-The assignment is complete when:
-
-- All nine skill files contain track-specific procedures rather than placeholders.
-- Every skill names its entry conditions, output evidence, next state, and stop conditions.
-- Human judgment is visible and assigned to a role.
-- Failure and recovery appear in the lifecycle and worked trace.
-- The final state represents the real track outcome, not completion in one tool.
-- The track repository was used as evidence and was not modified.
-- The pull request records contributions, trade-offs, known limitations, and the next improvement.
-
+- **Author:** Victor Giuliano
+- **Company / project:** Indicium, EIS
+- **Course:** Advanced SDLC & Harness Engineering

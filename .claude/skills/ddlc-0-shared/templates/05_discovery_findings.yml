@@ -1,0 +1,25 @@
+# Discovery findings: one entry per discovery item in 02_discovery_plan.yml, same ids.
+# status: answered | partial | skipped (reason required)
+# Findings hold structure, counts, ranges and summarized values only; describe data in
+# words instead of quoting rows.
+
+task: <workstream>__<task_id>
+discovered_on: <YYYY-MM-DD>
+tools:
+  snowflake: <ok | fallback dbt show | unavailable>
+  sigma: <ok | unavailable>
+findings:
+  - id: D-01
+    status: answered
+    method_used: repo_lookup
+    evidence: <command or query that was run, verbatim>
+    finding: >
+      <what was found, as facts: grain, row counts, key uniqueness, date range, null rates,
+      existing models and their lineage, Sigma elements and filters>
+    implications: <what this means for the plan, the criteria, or open questions>
+    answers: [<Q-xx ids this finding answers>]
+
+# Facts found that the plan did not ask for but the plan phase needs.
+additional_findings:
+  - finding: <...>
+    evidence: <...>

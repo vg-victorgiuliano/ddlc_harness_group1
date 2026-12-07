@@ -1,0 +1,127 @@
+# Acceptance criteria: every entry is confirmed by the developer; unconfirmed ones are dropped.
+# type: granularity | asset_exists | kpi | data_quality | row_reconciliation | other
+# origin: task (stated in the task) | proposed (added by /ddlc-1-scope, then confirmed)
+# check.kind:
+#   sql       a read-only query for sf_query.py plus the expected result
+#   dbt_test  a dbt test selection that must pass
+#   sigma     what to compare in a Sigma workbook
+#   manual    an instruction for a human; use only when nothing above fits
+# blocking: true when failing this criterion means the task failed
+
+task: platform__abc123xyz
+criteria:
+  - id: AC-01
+    type: asset_exists
+    statement: >
+      An inventory of all dbt models (description, column docs, tests per model) and a
+      prioritised backlog of the models outside the first batch both exist.
+    origin: task
+    confirmed_by_developer: true
+    blocking: true
+    check:
+      kind: manual
+      detail: >
+        Open the inventory file and the backlog; confirm every model in
+        target/manifest.json appears once, with the three coverage flags.
+      expected: inventory row count equals the manifest model count
+      tolerance: '0'
+  - id: AC-02
+    type: data_quality
+    statement: >
+      Every model in models/modeled_layer has a model description and every output column
+      documented with a description.
+    origin: task
+    confirmed_by_developer: true
+    blocking: true
+    check:
+      kind: manual
+      detail: >
+        After dbt parse, read target/manifest.json: for each model whose path starts with
+        models/modeled_layer, count models with empty description and columns without
+        description or missing from the YAML.
+      expected: 0 models without description, 0 undocumented columns
+      tolerance: '0'
+  - id: AC-03
+    type: other
+    statement: >
+      The YAML of first-batch models follows the standard: one .yml per model in the same
+      folder, version 2, description block scalar, PascalCase columns in SELECT order.
+    origin: proposed
+    confirmed_by_developer: true
+    blocking: false
+    check:
+      kind: manual
+      detail: >
+        Compare each YAML against the standard in CLAUDE.md and the reference models in
+        models/staging/source_c/; compare column order with the model's SELECT.
+        Also confirm no consolidated YAML (one file listing several models) is left in
+        models/modeled_layer: each model has its own .yml next to its .sql.
+      expected: no deviations, no consolidated YAML left in modeled_layer
+      tolerance: n/a
+  - id: AC-04
+    type: data_quality
+    statement: >
+      Every first-batch model that contains a join (model_01, model_02,
+      model_03, model_04) has unique and not_null tests on its
+      primary key and the tests pass on dev. Pass-through models (no join) carry no data
+      tests in modeled_layer because they are tested in models/intermediate.
+      Amended 2026-12-02 by the developer; originally all 60 models.
+    origin: proposed
+    confirmed_by_developer: true
+    blocking: true
+    check:
+      kind: dbt_test
+      detail: >
+        uv run --env-file .env dbt test --target dev -s model_01 model_02
+        model_03 model_04; plus a manifest check that no other
+        modeled_layer model has a test attached to it
+      expected: >
+        the 20 tests attached to the 4 models pass (model_01 unique is severity warn);
+        0 tests attached to the other 56 models
+      tolerance: '0'
+  - id: AC-05
+    type: row_reconciliation
+    statement: >
+      Row counts and column lists of the first-batch models in dev equal prod, since
+      only YAML and docs change.
+    origin: proposed
+    confirmed_by_developer: true
+    blocking: true
+    check:
+      kind: manual
+      detail: >
+        For each built model compare count(*) and information_schema column list between the
+        dev relation and the prod relation, via sf_query.py; the query is generated in plan once
+        the model list is fixed.
+      expected: count and columns identical for every model
+      tolerance: '0'
+  - id: AC-06
+    type: other
+    statement: >
+      dbt parse on dev raises no new errors or warnings compared with the baseline taken in
+      discovery.
+    origin: proposed
+    confirmed_by_developer: true
+    blocking: true
+    check:
+      kind: manual
+      detail: >
+        Run uv run --env-file .env dbt parse --target dev and compare the warning list with the
+        baseline stored in 05_discovery_findings.yml.
+      expected: no warning or error that is not in the baseline
+      tolerance: '0'
+  - id: AC-07
+    type: other
+    statement: >
+      A time analysis lists the slowest models; every model changed for performance keeps its
+      row count and has a lower run time than before.
+    origin: task
+    confirmed_by_developer: true
+    blocking: false
+    check:
+      kind: manual
+      detail: >
+        Compare run time before and after (run_results.json or dbt Cloud) and the row count of
+        each model changed for performance.
+      expected: lower run time, equal row count
+      tolerance: n/a

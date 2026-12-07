@@ -1,0 +1,57 @@
+task:
+  folder: platform__abc123xyz
+  workstream: platform
+  task_id: abc123xyz
+  source: clickup
+  title: dbt - best practices and yml descriptions
+current_phase: document
+fix_round: 1
+validation_status: passed
+phases:
+  scope:
+    status: done
+    started_at: '2026-11-25T12:55:19.269223+00:00'
+    finished_at: '2026-11-25T12:58:33.527080+00:00'
+    git_sha: abc1234
+    worktree: clean
+    summary: 'Scoped: assess all models, fix modeled_layer batch; 7 criteria, 7 discovery
+      items, 4 open questions'
+  discover:
+    status: incomplete
+    started_at: '2026-11-25T13:18:14.835355+00:00'
+    finished_at: '2026-11-25T13:25:48.715646+00:00'
+    git_sha: abc1234
+    worktree: clean
+    summary: 6 of 7 items answered, D-05 and D-06 partial; 2 non-blocking missing
+      assets (PK for 4 models, run times beyond <PROD_DB> CTAS)
+  plan:
+    status: done
+    started_at: '2026-11-25T13:30:18.606850+00:00'
+    finished_at: '2026-11-25T13:53:41.879775+00:00'
+    git_sha: abc1234
+    worktree: clean
+    summary: 'Plan: 60 YAMLs split from several consolidated files, composite keys for
+      model_05/model_06, model_01 unique at warn (Q-08), inventory+backlog in docs/dbt_model_inventory,
+      time analysis report only'
+  develop:
+    status: done
+    started_at: '2026-11-25T18:04:06.913509+00:00'
+    finished_at: '2026-11-25T18:05:32.386315+00:00'
+    git_sha: abc1234
+    worktree: worktree-hash
+    summary: 'Fix round 1: inventory regenerated, about 1000 models (F-01)'
+  validate:
+    status: done
+    started_at: '2026-11-25T18:06:12.790249+00:00'
+    finished_at: '2026-11-25T18:07:45.390824+00:00'
+    git_sha: abc1234
+    worktree: worktree-hash
+    summary: All 7 criteria passed after fix round 1 (inventory count = manifest)
+  document:
+    status: done
+    started_at: '2026-11-25T18:10:05.415537+00:00'
+    finished_at: '2026-11-25T18:10:26.775378+00:00'
+    git_sha: abc1234
+    worktree: worktree-hash
+    summary: Stakeholder documentation written (11); validation passed
+overrides: []

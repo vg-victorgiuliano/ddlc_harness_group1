@@ -1,0 +1,25 @@
+# Acceptance criteria: every entry is confirmed by the developer; unconfirmed ones are dropped.
+# type: granularity | asset_exists | kpi | data_quality | row_reconciliation | other
+# origin: task (stated in the task) | proposed (added by /ddlc-1-scope, then confirmed)
+# check.kind:
+#   sql       a read-only query for sf_query.py plus the expected result
+#   dbt_test  a dbt test selection that must pass
+#   sigma     what to compare in a Sigma workbook
+#   manual    an instruction for a human; use only when nothing above fits
+# blocking: true when failing this criterion means the task failed
+
+task: <workstream>__<task_id>
+criteria:
+  - id: AC-01
+    type: granularity
+    statement: <plain-language statement, e.g. "rep_x has exactly one row per order line">
+    origin: proposed
+    confirmed_by_developer: true
+    blocking: true
+    check:
+      kind: sql
+      detail: >
+        <query; name relations as {{ ref('model') }} / {{ source('src', 'table') }} so
+        sf_query.py resolves them to the developer's dev relations from the manifest>
+      expected: <e.g. "duplicate_count = 0">
+      tolerance: <e.g. "0", "0.5%", or "n/a">
